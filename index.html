@@ -1,0 +1,361 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Walker Mídia - Financeiro</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#f4f6fa;color:#222}
+.container{max-width:1000px;margin:auto;padding:15px}
+h2{color:#174ea6;margin-bottom:18px}
+.painel{background:white;padding:18px;border-radius:12px;margin-bottom:18px;box-shadow:0 2px 8px #0001}
+.btn-menu{position:fixed;top:15px;left:15px;z-index:1001;background:#174ea6;color:white;border:0;padding:10px 15px;border-radius:8px;font-size:22px}
+.menu-lateral{position:fixed;top:0;left:0;width:260px;height:100vh;background:#174ea6;color:white;padding-top:75px;z-index:1000;transform:translateX(-100%);transition:transform .3s;box-shadow:2px 0 8px #0002}
+.menu-lateral.aberto{transform:translateX(0)}
+.menu-lateral h2{color:white;text-align:center;padding:15px;border-bottom:1px solid #ffffff44}
+.menu-item{padding:17px 25px;font-size:17px;cursor:pointer}
+.menu-item:hover,.menu-item.ativo{background:#ffffff2b}
+.conteudo{padding-top:70px}
+.data{text-align:right;color:#666;margin-bottom:15px}
+.tela{display:none}
+.tela.ativa{display:block}
+.upload{display:block;background:#174ea6;color:white;padding:15px;text-align:center;border-radius:8px;font-weight:bold;cursor:pointer;margin-bottom:12px}
+input[type=file]{display:none}
+input[type=number],input[type=text],input[type=date],select{
+width:100%;padding:13px;border:1px solid #ccc;border-radius:7px;margin:7px 0 14px;font-size:16px;background:white
+}
+#preview{display:none;width:100%;max-height:220px;object-fit:contain;margin:10px 0}
+#pdfPreview{display:none;width:100%;height:420px;border:1px solid #ddd;margin:10px 0}
+#textoExtraido{display:none;width:100%;min-height:130px;padding:10px}
+button{padding:13px;border:0;border-radius:8px;background:#168447;color:white;font-size:15px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
+.botao-azul{background:#174ea6}
+.botao-vermelho{background:#b42318}
+.total{font-size:25px;font-weight:bold;color:#168447}
+.total-selecionado{font-size:22px;font-weight:bold;color:#174ea6}
+.resumo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.resumo-item{background:#f4f6fa;padding:14px;border-radius:9px;min-width:0}
+.resumo-item small{display:block;color:#666;margin-bottom:8px}
+.mes{background:white;padding:15px;border-radius:12px;margin-bottom:17px;box-shadow:0 2px 8px #0001}
+.mes h3{color:#174ea6;text-transform:capitalize;margin:0 0 12px}
+.mes-total{background:#eef4ff;color:#174ea6;padding:13px;border-radius:8px;margin-top:12px;font-weight:bold}
+.mes-total strong{display:block;font-size:21px;margin-top:5px}
+.tabela{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:white;min-width:720px}
+th,td{padding:11px 7px;border-bottom:1px solid #ddd;text-align:left;font-size:13px}
+th{background:#174ea6;color:white}
+.selecao{width:21px;height:21px;accent-color:#174ea6;cursor:pointer}
+.foto{width:55px;height:55px;object-fit:cover;border-radius:5px;cursor:pointer}
+.abrir-arquivo{background:#174ea6;padding:9px;font-size:12px;width:auto}
+#mensagem,#mensagemEdicao{margin:12px 0;font-size:14px;overflow-wrap:anywhere}
+.vazio{text-align:center;color:#777;padding:20px}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.acoes button{flex:1;min-width:130px}
+#painelEdicao{display:none;border:2px solid #174ea6}
+#modal{display:none;position:fixed;inset:0;background:#000e;align-items:center;justify-content:center;padding:15px;z-index:1010}
+#modal img{max-width:100%;max-height:90vh}
+.ajuda{font-size:13px;color:#666;margin-top:-8px;margin-bottom:14px}
+.participacao{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.participacao span{display:inline-block;padding:6px 8px;border-radius:6px;font-size:12px;font-weight:bold}
+.voce{background:#dcfce7;color:#166534}
+.esposa{background:#fef3c7;color:#92400e}
+.nao-informada{color:#777;font-size:12px}
+.tipo-entrada{color:#168447;font-weight:bold}
+.tipo-saida{color:#b42318;font-weight:bold}
+.linha-entrada td{background:#dcfce7!important}
+.linha-saida td{background:#fee2e2!important}
+.linha-selecionada td{background:#dbeafe!important}
+
+/* DESCRIÇÕES COM SÍMBOLOS */
+.grade-descricoes{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:9px;
+margin:10px 0 15px;
+}
+.opcao-descricao{
+background:#f4f6fa;
+color:#222;
+border:2px solid #e0e4eb;
+border-radius:10px;
+min-height:85px;
+padding:10px 5px;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+gap:5px;
+}
+.opcao-descricao .simbolo{font-size:27px}
+.opcao-descricao .nome{font-size:12px;font-weight:bold}
+.opcao-descricao.selecionada{
+border-color:#174ea6;
+background:#eaf1ff;
+color:#174ea6;
+}
+#descricaoOutra{display:none}
+#editarDescricaoOutra{display:none}
+@media(max-width:500px){
+.container{padding:10px}
+.resumo{grid-template-columns:1fr}
+th,td{font-size:11px;padding:8px 4px}
+.grade-descricoes{grid-template-columns:repeat(3,1fr);gap:7px}
+.opcao-descricao{min-height:78px}
+.opcao-descricao .simbolo{font-size:24px}
+.opcao-descricao .nome{font-size:11px}
+}
+</style>
+</head>
+
+<body>
+
+<button class="btn-menu" id="btnToggle">☰</button>
+
+<nav class="menu-lateral" id="menuLateral">
+<h2>WALKER MÍDIA</h2>
+<div class="menu-item ativo" data-tela="uploads">📤 UPLOADS</div>
+<div class="menu-item" data-tela="lista">📋 LISTA</div>
+<div class="menu-item" data-tela="imposto">🧾 CONTAS</div>
+<div class="menu-item" data-tela="historico">📖 HISTÓRICO</div>
+<div class="menu-item" data-tela="renda">💰 RENDA</div>
+</nav>
+
+<div class="container conteudo">
+<div class="data" id="dataHoje"></div>
+
+<!-- UPLOADS -->
+<section class="tela ativa" id="tela-uploads">
+<h2>📤 Uploads de comprovantes</h2>
+
+<div class="painel">
+<h3>1. Subir comprovante</h3>
+
+<label class="upload" for="foto">📷 BUSCAR FOTO OU PDF</label>
+<input type="file" id="foto" accept="image/*,application/pdf,.pdf">
+
+<div id="nomeArquivo"></div>
+<img id="preview" alt="Foto selecionada">
+<iframe id="pdfPreview" title="Visualização do PDF"></iframe>
+
+<h3>Texto encontrado no PDF</h3>
+<textarea id="textoExtraido" readonly></textarea>
+
+<h3>2. Dados do comprovante</h3>
+
+<label>Data do comprovante</label>
+<input type="date" id="dataComprovante">
+
+<label>Valor total (R$)</label>
+<input type="number" id="valor" placeholder="Ex: 400.00" step="0.01" min="0.01">
+
+<label>Descrição — escolha uma opção</label>
+
+<div class="grade-descricoes" id="opcoesDescricao">
+<button type="button" class="opcao-descricao" data-valor="🛒 Mercado">
+<span class="simbolo">🛒</span><span class="nome">Mercado</span>
+</button>
+<button type="button" class="opcao-descricao" data-valor="💧 Água">
+<span class="simbolo">💧</span><span class="nome">Água</span>
+</button>
+<button type="button" class="opcao-descricao" data-valor="💡 Luz">
+<span class="simbolo">💡</span><span class="nome">Luz</span>
+</button>
+<button type="button" class="opcao-descricao" data-valor="🔥 Gás">
+<span class="simbolo">🔥</span><span class="nome">Gás</span>
+</button>
+<button type="button" class="opcao-descricao" data-valor="🥖 Padaria">
+<span class="simbolo">🥖</span><span class="nome">Padaria</span>
+</button>
+<button type="button" class="opcao-descricao" data-valor="🧸 Loja de brinquedos">
+<span class="simbolo">🧸</span><span class="nome">Brinquedos</span>
+</button>
+<button type="button" class="opcao-descricao" data-valor="🚕 Uber">
+<span class="simbolo">🚕</span><span class="nome">Uber</span>
+</button>
+<button type="button" class="opcao-descricao" data-valor="🏠 Aluguel">
+<span class="simbolo">🏠</span><span class="nome">Aluguel</span>
+</button>
+<button type="button" class="opcao-descricao" data-valor="🌐 Internet">
+<span class="simbolo">🌐</span><span class="nome">Internet</span>
+</button>
+<button type="button" class="opcao-descricao" data-valor="📱 Celular">
+<span class="simbolo">📱</span><span class="nome">Celular</span>
+</button>
+<button type="button" class="opcao-descricao" data-valor="💊 Farmácia">
+<span class="simbolo">💊</span><span class="nome">Farmácia</span>
+</button>
+<button type="button" class="opcao-descricao" data-valor="__outras__">
+<span class="simbolo">➕</span><span class="nome">Outras</span>
+</button>
+</div>
+
+<input type="hidden" id="descricao">
+<input type="text" id="descricaoOutra" placeholder="Digite o nome da descrição">
+
+<label>Tipo de lançamento</label>
+<select id="tipo">
+<option value="">Selecione</option>
+<option value="entrada">Entrada</option>
+<option value="saida">Saída</option>
+</select>
+
+<label>Participação da esposa (R$)</label>
+<input type="number" id="participacaoEsposa" placeholder="Ex: 100.00" step="0.01" min="0">
+
+<div class="ajuda">
+Se só você pagou, deixe 0. Se sua esposa pagou tudo, coloque o valor total.
+</div>
+
+<div id="previaParticipacao" class="participacao"></div>
+
+<button id="salvar" style="width:100%">SALVAR LANÇAMENTO</button>
+<div id="mensagem"></div>
+</div>
+</section>
+
+<!-- LISTA -->
+<section class="tela" id="tela-lista">
+<h2>📋 Lista de lançamentos</h2>
+
+<div class="painel">
+<h3>Resumo financeiro</h3>
+<div class="resumo">
+<div class="resumo-item">
+<small>TOTAL GERAL — TODOS OS MESES</small>
+<div class="total" id="total">R$ 0,00</div>
+</div>
+<div class="resumo-item">
+<small>TOTAL SELECIONADO</small>
+<div class="total-selecionado" id="totalSelecionado">R$ 0,00</div>
+<small id="quantidadeSelecionada">0 comprovantes selecionados</small>
+</div>
+</div>
+</div>
+
+<div class="painel">
+<h3>Histórico de lançamentos</h3>
+<div class="acoes" id="acoesSelecao" style="display:none">
+<button class="botao-azul" id="alterarSelecionado">ALTERAR</button>
+<button class="botao-vermelho" id="excluirSelecionado">TIRAR DA LISTA</button>
+<button class="botao-vermelho" id="sairSelecao">SAIR DA SELEÇÃO</button>
+</div>
+<div id="meses">Carregando comprovantes...</div>
+</div>
+
+<div class="painel" id="painelEdicao">
+<h3>Alterar comprovante</h3>
+<p id="arquivoEdicaoInfo"></p>
+
+<img id="imagemEdicao" style="display:none;width:100%;max-height:250px;object-fit:contain">
+<iframe id="pdfEdicao" style="display:none;width:100%;height:400px"></iframe>
+
+<label>Data do comprovante</label>
+<input type="date" id="editarData">
+
+<label>Valor total (R$)</label>
+<input type="number" id="editarValor" step="0.01" min="0.01">
+
+<label>Descrição</label>
+<select id="editarDescricao">
+<option value="">Selecione</option>
+<option value="🛒 Mercado">🛒 Mercado</option>
+<option value="💧 Água">💧 Água</option>
+<option value="💡 Luz">💡 Luz</option>
+<option value="🔥 Gás">🔥 Gás</option>
+<option value="🥖 Padaria">🥖 Padaria</option>
+<option value="🧸 Loja de brinquedos">🧸 Loja de brinquedos</option>
+<option value="🚕 Uber">🚕 Uber</option>
+<option value="🏠 Aluguel">🏠 Aluguel</option>
+<option value="🌐 Internet">🌐 Internet</option>
+<option value="📱 Celular">📱 Celular</option>
+<option value="💊 Farmácia">💊 Farmácia</option>
+<option value="__outras__">➕ Outras</option>
+</select>
+<input type="text" id="editarDescricaoOutra" placeholder="Digite a descrição">
+
+<label>Tipo de lançamento</label>
+<select id="editarTipo">
+<option value="">Selecione</option>
+<option value="entrada">Entrada</option>
+<option value="saida">Saída</option>
+</select>
+
+<label>Participação da esposa (R$)</label>
+<input type="number" id="editarParticipacaoEsposa" step="0.01" min="0">
+
+<div class="ajuda">O valor restante será identificado como sua participação.</div>
+<div id="previaEdicaoParticipacao" class="participacao"></div>
+
+<div class="acoes">
+<button id="salvarEdicao">SALVAR ALTERAÇÃO</button>
+<button class="botao-vermelho" id="cancelarEdicao">CANCELAR</button>
+</div>
+<div id="mensagemEdicao"></div>
+</div>
+</section>
+
+<!-- CONTAS -->
+<section class="tela" id="tela-imposto">
+<h2>🧾 Contas</h2>
+<div class="painel">
+<h3>Organização de contas</h3>
+<p>As contas cadastradas em UPLOADS poderão aparecer nesta área.</p>
+<p style="margin-top:12px;color:#777">A organização de vencimentos e pagamentos será acrescentada na próxima etapa.</p>
+</div>
+</section>
+
+<!-- HISTÓRICO -->
+<section class="tela" id="tela-historico">
+<h2>📖 Histórico</h2>
+<div class="painel"><p>Área reservada para futuras consultas.</p></div>
+</section>
+
+<!-- RENDA -->
+<section class="tela" id="tela-renda">
+<h2>💰 Comprovante de renda</h2>
+<div class="painel">
+<h3>Declaração de renda</h3>
+<p>Área para calcular sua renda a partir dos lançamentos de entrada e gerar declaração em PDF.</p>
+<p style="margin-top:12px;color:#777">A declaração será preenchida com os valores reais registrados no Firebase.</p>
+</div>
+</section>
+
+</div>
+
+<div id="modal" onclick="this.style.display='none'">
+<img id="fotoGrande" alt="Comprovante ampliado">
+</div>
+
+<script>
+const btnToggle = document.getElementById("btnToggle");
+const menuLateral = document.getElementById("menuLateral");
+
+btnToggle.addEventListener("click", () => {
+  menuLateral.classList.toggle("aberto");
+});
+
+document.querySelectorAll(".menu-item").forEach(item => {
+  item.addEventListener("click", () => {
+    const nome = item.dataset.tela;
+    document.querySelectorAll(".tela").forEach(tela => tela.classList.remove("ativa"));
+    document.getElementById("tela-" + nome).classList.add("ativa");
+    document.querySelectorAll(".menu-item").forEach(menu => menu.classList.remove("ativo"));
+    item.classList.add("ativo");
+    menuLateral.classList.remove("aberto");
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+});
+
+const hoje = new Date();
+document.getElementById("dataHoje").textContent =
+  String(hoje.getDate()).padStart(2,"0") + "/" +
+  String(hoje.getMonth()+1).padStart(2,"0") + "/" +
+  hoje.getFullYear();
+</script>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
